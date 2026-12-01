@@ -1,5 +1,27 @@
-# AI-UAVs
-The Repo contains python scripts of projects related to autonomous drone.
+# Human-Following Autonomous Drone (Pixhawk + Raspberry Pi 5)
+
+A quadcopter that recognises a specific person by face, then follows them on its own. A Raspberry Pi 5 runs YOLOv8 (NCNN) and dlib face recognition on board, turns the target's position in the image into velocity commands with PID controllers, and sends them to a Pixhawk 2.4.8 over MAVLink with DroneKit. A TF-Luna LIDAR holds the follow distance and four ultrasonic sensors handle obstacle avoidance.
+
+<p align="center">
+  <img src="docs/onboard_tracking.gif" width="420" alt="On-board camera view while the drone tracks and follows the target"/>
+  <br/><i>Real flight, on-board view: the target is detected, given a track ID and followed (the drone's shadow is visible below)</i>
+</p>
+
+## Control loop
+
+```mermaid
+flowchart LR
+    CAM[Pi Camera] --> FACE[dlib face recognition<br/>is this the target?]
+    FACE -->|yes| YOLO[YOLOv8n NCNN<br/>person tracking]
+    YOLO --> ERR[Box centre error<br/>x / y in pixels]
+    ERR --> PID[PID controllers]
+    LIDAR[TF-Luna LIDAR<br/>distance to target] --> PID
+    SONAR[4x HC-SR04<br/>ultrasonic] --> AVOID[Obstacle check]
+    PID --> CMD[NED velocity + yaw<br/>MAVLink via DroneKit]
+    AVOID --> CMD
+    CMD --> FC[Pixhawk 2.4.8<br/>GUIDED mode]
+    FC -->|lost target or obstacle| RTL[Return to launch]
+```
 
 # Overview
 Project Overview: Human Following Drone
@@ -71,4 +93,4 @@ The bounding box dimensions (representing the target’s location in pixel coord
 11 - GPS and Telemetry
 
 
-NOTE: A test video is attached. The flight was unstable due to high wind speeds. However, the drone's PID can be tuned to perform well in various environments.
+NOTE: The full test video is [`test1.mp4`](test1.mp4). The flight was unstable due to high wind speeds. However, the drone's PID can be tuned to perform well in various environments.
